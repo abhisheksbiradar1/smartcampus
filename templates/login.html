@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Login — SmartCampus{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0 p-4">
+            <h3 class="fw-bold mb-3">Sign In</h3>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" placeholder="you@smartcampus.edu" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Login</button>
+            </form>
+            <p class="small text-center mt-3 mb-0">
+                New student? <a href="{{ url_for('register') }}">Create an account</a>
+            </p>
+        </div>
+
+        <div class="card border-0 bg-white shadow-sm mt-3 p-3 small">
+            <div class="fw-semibold mb-1">Demo Accounts (from seed.py)</div>
+            <div><strong>Admin:</strong> admin@smartcampus.edu / admin123</div>
+            <div><strong>Staff:</strong> it@smartcampus.edu / staff123</div>
+            <div><strong>Student:</strong> ananya@smartcampus.edu / student123</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

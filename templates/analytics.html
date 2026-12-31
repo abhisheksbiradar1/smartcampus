@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Analytics — SmartCampus{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Campus Analytics &amp; Reports</h3>
+        <p class="text-muted small mb-0">Live overview of complaints, department load, and student satisfaction.</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">← Back to Admin Portal</a>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Total Complaints</div>
+            <div class="fs-3 fw-bold text-primary">{{ total_complaints }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Resolution Rate</div>
+            <div class="fs-3 fw-bold text-success">{{ resolution_rate }}%</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Overdue Now</div>
+            <div class="fs-3 fw-bold text-danger">{{ overdue_count }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Avg Student Rating</div>
+            <div class="fs-3 fw-bold text-warning">
+                {% if feedback_count > 0 %}{{ avg_rating }} / 5{% else %}—{% endif %}
+            </div>
+            <div class="small text-muted">{{ feedback_count }} feedback(s)</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h6 class="fw-bold mb-3">Complaints by Status</h6>
+            <div style="height: 260px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h6 class="fw-bold mb-3">Complaints by Category</h6>
+            <div style="height: 260px;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h6 class="fw-bold mb-3">Complaints by Priority</h6>
+            <div style="height: 250px;">
+                <canvas id="priorityChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h6 class="fw-bold mb-3">Department Load</h6>
+            <div style="height: 250px;">
+                <canvas id="departmentChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Department Workload Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold">Department Workload Summary</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small">
+                <tr>
+                    <th>Department</th>
+                    <th class="text-center">Total Assigned</th>
+                    <th class="text-center">Open</th>
+                    <th class="text-center">Resolved / Closed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in dept_rows %}
+                <tr>
+                    <td class="fw-semibold">{{ row.name }}</td>
+                    <td class="text-center">{{ row.total }}</td>
+                    <td class="text-center"><span class="badge text-bg-warning">{{ row.open }}</span></td>
+                    <td class="text-center"><span class="badge text-bg-success">{{ row.done }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    const statusLabels = {{ status_labels | tojson }};
+    const statusValues = {{ status_values | tojson }};
+    const categoryLabels = {{ category_labels | tojson }};
+    const categoryValues = {{ category_values | tojson }};
+    const priorityLabels = {{ priority_labels | tojson }};
+    const priorityValues = {{ priority_values | tojson }};
+    const deptLabels = {{ dept_labels | tojson }};
+    const deptValues = {{ dept_values | tojson }};
+
+    new Chart(document.getElementById("statusChart"), {
+        type: "doughnut",
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                data: statusValues,
+                backgroundColor: ["#6c757d", "#0dcaf0", "#0d6efd", "#ffc107", "#198754", "#212529", "#dc3545"]
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+    });
+
+    new Chart(document.getElementById("categoryChart"), {
+        type: "bar",
+        data: {
+            labels: categoryLabels,
+            datasets: [{ label: "Complaints", data: categoryValues, backgroundColor: "#0d6efd", borderRadius: 6 }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    new Chart(document.getElementById("priorityChart"), {
+        type: "bar",
+        data: {
+            labels: priorityLabels,
+            datasets: [{
+                label: "Complaints",
+                data: priorityValues,
+                backgroundColor: ["#6c757d", "#0dcaf0", "#ffc107", "#dc3545"],
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    new Chart(document.getElementById("departmentChart"), {
+        type: "bar",
+        data: {
+            labels: deptLabels,
+            datasets: [{ label: "Complaints", data: deptValues, backgroundColor: "#198754", borderRadius: 6 }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+</script>
+{% endblock %}

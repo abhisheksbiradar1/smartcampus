@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}New Complaint — SmartCampus{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Submit a Complaint</h3>
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4">
+            <form method="POST" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Title</label>
+                    <input type="text" id="titleInput" name="title" class="form-control" placeholder="e.g., Fan sparking in Room 204" required>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-semibold">Description</label>
+                    <textarea id="descInput" name="description" rows="4" class="form-control" placeholder="Describe the issue clearly..." required></textarea>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+                    <button type="button" id="aiSuggestBtn" class="btn btn-outline-primary btn-sm">
+                        ✨ AI Auto-Suggest Category &amp; Priority
+                    </button>
+                    <span id="aiHint" class="small text-muted"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Category</label>
+                        <select id="categorySelect" name="category" class="form-select" required>
+                            {% for cat in categories %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Priority</label>
+                        <select id="prioritySelect" name="priority" class="form-select" required>
+                            {% for p in priorities %}
+                                <option value="{{ p }}" {% if p == 'Medium' %}selected{% endif %}>{{ p }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Building</label>
+                        <input type="text" name="building" class="form-control" placeholder="e.g., Block A" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Floor</label>
+                        <input type="text" name="floor" class="form-control" placeholder="e.g., 2nd Floor" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Room / Location</label>
+                        <input type="text" name="location_detail" class="form-control" placeholder="e.g., Room 204" required>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Attach Photo <span class="text-muted fw-normal">(optional: PNG, JPG, WEBP, max 5 MB)</span></label>
+                    <input type="file" name="photo" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+                </div>
+
+                <button type="submit" class="btn btn-primary px-4">Submit Complaint</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById("aiSuggestBtn").addEventListener("click", async () => {
+    const title = document.getElementById("titleInput").value.trim();
+    const description = document.getElementById("descInput").value.trim();
+    const hint = document.getElementById("aiHint");
+
+    if (!title && !description) {
+        hint.textContent = "Type a title or description first.";
+        hint.className = "small text-danger";
+        return;
+    }
+
+    hint.textContent = "Analyzing...";
+    hint.className = "small text-muted";
+
+    try {
+        const res = await fetch("/api/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, description })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.category) {
+            hint.textContent = data.error || "AI model not ready yet. Run python ai\\train_model.py.";
+            hint.className = "small text-warning";
+            return;
+        }
+        document.getElementById("categorySelect").value = data.category;
+        document.getElementById("prioritySelect").value = data.priority;
+        const pct = Math.round(data.confidence * 100);
+        let msg = `Suggested: ${data.category} · ${data.priority} (${pct}% confidence)`;
+        if (data.duplicates && data.duplicates.length > 0) {
+            const top = data.duplicates[0];
+            msg += ` | Possible duplicate: ${top.ticket_code} (${Math.round(top.similarity * 100)}% match)`;
+        }
+        hint.textContent = msg;
+        hint.className = "small text-success fw-semibold";
+    } catch (err) {
+        hint.textContent = "Could not reach AI endpoint.";
+        hint.className = "small text-danger";
+    }
+});
+</script>
+{% endblock %}

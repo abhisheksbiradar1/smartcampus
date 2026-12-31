@@ -1,0 +1,13 @@
+{
+  "total_samples": 128,
+  "category": {
+    "accuracy": 40.6,
+    "weighted_f1": 41.5,
+    "test_size": 32
+  },
+  "priority": {
+    "accuracy": 37.5,
+    "weighted_f1": 36.8,
+    "test_size": 32
+  }
+}

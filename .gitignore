@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+instance/
+*.db
+*.sqlite3
+static/uploads/*
+!static/uploads/.gitkeep
+.vscode/
+.DS_Store
